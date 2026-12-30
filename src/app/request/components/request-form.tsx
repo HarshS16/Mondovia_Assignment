@@ -12,6 +12,7 @@ import {
   type RequestFormValues,
 } from "@/lib/requests";
 import { submitServiceRequest, type SubmitRequestState } from "../actions";
+import { BookingTicket } from "./booking-ticket";
 
 const inputClass =
   "mt-1 block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900 shadow-sm outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-200";
@@ -20,6 +21,7 @@ const errorClass = "mt-1 text-sm text-red-600";
 
 export function RequestForm() {
   const [result, setResult] = useState<SubmitRequestState>({ status: "idle" });
+  const [submittedValues, setSubmittedValues] = useState<RequestFormValues | null>(null);
   const [isPending, startTransition] = useTransition();
   const {
     register,
@@ -36,47 +38,40 @@ export function RequestForm() {
     startTransition(async () => {
       const nextResult = await submitServiceRequest(values);
       setResult(nextResult);
+      if (nextResult.status === "success") {
+        setSubmittedValues(values);
+      }
     });
   };
 
   const startAnotherRequest = () => {
     setResult({ status: "idle" });
+    setSubmittedValues(null);
     reset(requestFormDefaults);
   };
 
   if (result.status === "success") {
     return (
-      <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-6 text-emerald-950">
-        <h2 className="text-xl font-semibold">Request received</h2>
-        <p className="mt-2">{result.message}</p>
-        {result.referenceCode ? (
-          <div className="mt-4 space-y-4">
-            <p className="text-sm">
-              Your request ID is{" "}
-              <code className="rounded bg-emerald-100 px-2 py-1 font-mono font-semibold">
-                {result.referenceCode}
-              </code>
-            </p>
-            {result.otp ? (
-              <div className="rounded-md border border-emerald-300 bg-white p-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-emerald-800">
-                  Completion OTP
-                </p>
-                <p className="mt-1 font-mono text-3xl font-semibold tracking-[0.35em] text-zinc-950">
-                  {result.otp}
-                </p>
-                <p className="mt-2 text-xs text-zinc-600">
-                  Show this code to the service agent once your service is
-                  complete. It is only shown once, so keep it safe.
-                </p>
-              </div>
-            ) : null}
+      <div className="flex flex-col items-center gap-6">
+        {result.referenceCode && result.otp && submittedValues ? (
+          <BookingTicket
+            referenceCode={result.referenceCode}
+            otp={result.otp}
+            serviceType={submittedValues.serviceType}
+            cityArea={submittedValues.cityArea}
+            preferredDate={submittedValues.preferredDate}
+            customerName={submittedValues.name}
+          />
+        ) : (
+          <div className="w-full rounded-lg border border-emerald-200 bg-emerald-50 p-6 text-emerald-950">
+            <h2 className="text-xl font-semibold">Request received</h2>
+            <p className="mt-2">{result.message}</p>
           </div>
-        ) : null}
+        )}
         <button
           type="button"
           onClick={startAnotherRequest}
-          className="mt-5 rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
         >
           Submit another request
         </button>
