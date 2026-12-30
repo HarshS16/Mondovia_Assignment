@@ -1,36 +1,143 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mondovia Request Intake & Ops Console
 
-## Getting Started
+A full-stack service-request intake app with a public submission form and a
+protected staff operations console.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 App Router, React 19, strict TypeScript
+- Tailwind CSS
+- Supabase PostgreSQL, Auth, and Row-Level Security
+- Zod + React Hook Form for shared/client/server validation
+- Vitest for workflow and schema tests
+
+## Routes
+
+- `/` — landing page
+- `/request` — public request form (no login)
+- `/login` — staff email/password sign in
+- `/console` — staff request list, status dashboard, search/filter/pagination
+- `/console/requests/[id]` — request detail, provider assignment, status update, audit timeline
+
+## Status workflow
+
+Requests move forward only:
+
+`new → contacted → matched → closed`
+
+`closed` is terminal: it cannot be reopened or assigned. Provider assignment is
+allowed while a request is `new`, `contacted`, or `matched`.
+
+## Database model
+
+Migration: `supabase/migrations/20261230000000_init.sql`
+
+- `staff_profiles` — maps Supabase Auth users to staff/admin access
+- `providers` — seeded service providers
+- `service_requests` — customer requests and current status/provider
+- `provider_assignments` — assignment history with one active assignment per request
+- `audit_events` — status and assignment audit trail
+- `request_rate_limits` — hashed keys used by the public-form rate limit RPC
+
+## Access control and RLS
+
+Row-Level Security is enabled on every application table.
+
+- Anonymous visitors can only insert into `service_requests`, and only the
+  customer-facing columns. `status` defaults to `new`, and
+  `assigned_provider_id` cannot be supplied by anonymous clients.
+- Authenticated users can read console tables only when `public.is_staff()`
+  confirms an active `staff_profiles` row for `auth.uid()`.
+- Staff can update only `status`, `assigned_provider_id`, and `updated_at` on
+  `service_requests`.
+- `provider_assignments` and `audit_events` have no direct write policies.
+  Security-definer triggers write them whenever a staff user changes status or
+  provider assignment, so audit entries cannot be forged through the API.
+- Status transition and closed-request assignment rules are also enforced by
+  database triggers, not only by application code.
+- The app never uses the Supabase service-role key. That key is only for the
+  local seed script and must never be exposed to the browser or Vercel runtime.
+
+## Setup
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Create a Supabase project and run the SQL migration in
+   `supabase/migrations/20261230000000_init.sql` using the Supabase SQL editor,
+   or link the Supabase CLI and run `supabase db push`.
+
+3. Copy `.env.example` to `.env.local` and fill in:
+
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=...
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+   ```
+
+4. Optional: seed providers, sample requests, and a staff login by adding these
+   to `.env.local` and running the seed script:
+
+   ```bash
+   SUPABASE_SERVICE_ROLE_KEY=...
+   STAFF_EMAIL=staff@example.com
+   STAFF_PASSWORD=change-me
+   STAFF_NAME=Operations Staff
+   npm run db:seed
+   ```
+
+   New Supabase secret keys can be used via `SUPABASE_SECRET_KEY` instead of
+   `SUPABASE_SERVICE_ROLE_KEY`.
+
+5. Run the app:
+
+   ```bash
+   npm run dev
+   ```
+
+## Verification
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deployment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The app is configured for Vercel:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Push the repository to GitHub/GitLab/Bitbucket.
+2. Import the project in Vercel.
+3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` as
+   environment variables. Do **not** add the service-role/secret key to Vercel;
+   it is only needed locally for seeding.
+4. Run the database migration and seed script before using the deployed app.
+5. Deploy.
 
-## Learn More
+For multi-instance production deployments, you may also set
+`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` to a stable base64 key so Server Action
+references remain consistent across instances.
 
-To learn more about Next.js, take a look at the following resources:
+## Bot protection and rate limiting
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The public form includes a honeypot field. Submissions are also rate-limited by
+a database-backed RPC using a SHA-256 hash of client IP + phone number
+(currently 5 submissions per hour per key). This is a lightweight guard, not a
+full CAPTCHA replacement.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Known limitations
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- The rate limiter is a simple fixed-window counter; concurrent requests can
+  slightly exceed the limit, and distributed IPs can bypass IP-based limits.
+- There is no CAPTCHA or email verification for the public form.
+- Status dashboard counts are computed in application code rather than a
+  dedicated aggregate query.
+- Provider suggestion, duplicate detection, CSV export, and calendar views were
+  not included.
+- Audit timeline shows a truncated staff user ID rather than staff display
+  names.
+- Walkthrough recording: _add the final recording link here before submission._
