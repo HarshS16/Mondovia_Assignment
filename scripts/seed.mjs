@@ -1,3 +1,5 @@
+import { createHash, randomBytes } from "node:crypto";
+
 import { createClient } from "@supabase/supabase-js";
 
 for (const file of [".env.local", ".env"]) {
@@ -59,6 +61,14 @@ function futureDate(daysFromNow) {
   return date.toISOString().slice(0, 10);
 }
 
+function referenceCode() {
+  return randomBytes(3).toString("hex");
+}
+
+function otpHash(otp, code) {
+  return createHash("sha256").update(`${otp}:${code}`).digest("hex");
+}
+
 async function upsertProviders() {
   for (const provider of providers) {
     const { error } = await supabase.from("providers").upsert(
@@ -86,6 +96,7 @@ async function seedRequests(providerIds) {
       notes: "Two BHK, focus on kitchen and bathrooms.",
       statusSteps: [],
       provider: null,
+      otp: "4826",
     },
     {
       customer_name: "Arjun Mehta",
@@ -97,6 +108,7 @@ async function seedRequests(providerIds) {
       notes: "Kitchen sink is leaking.",
       statusSteps: ["contacted"],
       provider: null,
+      otp: "9157",
     },
     {
       customer_name: "Sara Khan",
@@ -108,6 +120,7 @@ async function seedRequests(providerIds) {
       notes: "AC not cooling properly.",
       statusSteps: ["contacted", "matched"],
       provider: providerId("Kabir Property Care"),
+      otp: "2048",
     },
     {
       customer_name: "Dev Patel",
@@ -119,13 +132,18 @@ async function seedRequests(providerIds) {
       notes: "Need help with switchboard inspection.",
       statusSteps: ["contacted", "matched", "closed"],
       provider: providerId("Aarav Home Services"),
+      otp: "6673",
+      verifyOtp: true,
     },
   ];
 
   for (const sample of samples) {
+    const code = referenceCode();
     const { data: inserted, error: insertError } = await supabase
       .from("service_requests")
       .insert({
+        reference_code: code,
+        otp_hash: otpHash(sample.otp, code),
         customer_name: sample.customer_name,
         phone: sample.phone,
         service_type: sample.service_type,
@@ -145,6 +163,14 @@ async function seedRequests(providerIds) {
         .update({ assigned_provider_id: sample.provider })
         .eq("id", inserted.id);
       if (assignError) throw assignError;
+    }
+
+    if (sample.verifyOtp) {
+      const { error: verifyError } = await supabase
+        .from("service_requests")
+        .update({ otp_verified_at: new Date().toISOString() })
+        .eq("id", inserted.id);
+      if (verifyError) throw verifyError;
     }
 
     for (const status of sample.statusSteps) {
@@ -231,6 +257,9 @@ async function main() {
   } else {
     await seedRequests(providerIds);
     console.log("Seeded sample service requests.");
+    console.log(
+      "Demo completion OTPs — Riya Sharma: 4826, Arjun Mehta: 9157, Sara Khan: 2048, Dev Patel: 6673",
+    );
   }
 
   await seedStaffUser();

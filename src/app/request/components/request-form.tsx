@@ -49,13 +49,29 @@ export function RequestForm() {
       <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-6 text-emerald-950">
         <h2 className="text-xl font-semibold">Request received</h2>
         <p className="mt-2">{result.message}</p>
-        {result.requestId ? (
-          <p className="mt-4 text-sm">
-            Your request ID is{" "}
-            <code className="rounded bg-emerald-100 px-2 py-1 font-mono">
-              {result.requestId}
-            </code>
-          </p>
+        {result.referenceCode ? (
+          <div className="mt-4 space-y-4">
+            <p className="text-sm">
+              Your request ID is{" "}
+              <code className="rounded bg-emerald-100 px-2 py-1 font-mono font-semibold">
+                {result.referenceCode}
+              </code>
+            </p>
+            {result.otp ? (
+              <div className="rounded-md border border-emerald-300 bg-white p-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-emerald-800">
+                  Completion OTP
+                </p>
+                <p className="mt-1 font-mono text-3xl font-semibold tracking-[0.35em] text-zinc-950">
+                  {result.otp}
+                </p>
+                <p className="mt-2 text-xs text-zinc-600">
+                  Show this code to the service agent once your service is
+                  complete. It is only shown once, so keep it safe.
+                </p>
+              </div>
+            ) : null}
+          </div>
         ) : null}
         <button
           type="button"

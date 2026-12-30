@@ -23,8 +23,15 @@
   and writes an `audit_events` row.
 - `audit_events` and `provider_assignments` have no direct insert/update policies.
   Only triggers can write them, which keeps the audit trail harder to forge.
-- Anonymous users have column-level insert privileges only for customer fields.
-  They cannot set `status`, `assigned_provider_id`, or timestamps.
+- Anonymous users have column-level insert privileges only for customer fields,
+  `reference_code`, and `otp_hash`. They cannot set `status`,
+  `assigned_provider_id`, or timestamps.
+- Customers receive a 6-character hex `reference_code` as their request ID and
+  a one-time 4-digit completion OTP shown only on the confirmation screen. The
+  OTP is stored as a SHA-256 hash of `otp:reference_code`; staff verify the raw
+  code through the `verify_request_otp` security-definer RPC, which writes an
+  `otp_verified` audit event. Closing a request requires a verified OTP, enforced
+  by both the server action and the database trigger.
 
 ## Public form protection
 
@@ -61,6 +68,8 @@ working session.
 
 ## Deployment status
 
-Target deployment is Vercel. Deployment still requires the user to provide a
-Supabase project, run the migration/seed, and set `NEXT_PUBLIC_SUPABASE_URL` and
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel. Local run steps are in `README.md`.
+Target deployment is Vercel. The Supabase project is provisioned and both
+migrations plus seed data have been applied. Remaining step: push the repo,
+import it in Vercel, and set `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` as environment variables. Local run steps are
+in `README.md`.

@@ -4,11 +4,21 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 
 import { requestFormSchema } from "@/lib/requests";
+import {
+  generateCompletionOtp,
+  generateReferenceCode,
+  hashCompletionOtp,
+} from "@/lib/otp";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 
 export type SubmitRequestState =
   | { status: "idle" }
-  | { status: "success"; requestId: string | null; message: string }
+  | {
+      status: "success";
+      referenceCode: string | null;
+      otp: string | null;
+      message: string;
+    }
   | { status: "error"; message: string };
 
 export async function submitServiceRequest(input: unknown): Promise<SubmitRequestState> {
@@ -26,7 +36,8 @@ export async function submitServiceRequest(input: unknown): Promise<SubmitReques
   if (data.website) {
     return {
       status: "success",
-      requestId: null,
+      referenceCode: null,
+      otp: null,
       message: "Your request has been received.",
     };
   }
@@ -63,20 +74,36 @@ export async function submitServiceRequest(input: unknown): Promise<SubmitReques
       };
     }
 
-    const requestId = crypto.randomUUID();
+    const otp = generateCompletionOtp();
+    let referenceCode: string | null = null;
+    let inserted = false;
 
-    const { error } = await supabase.from("service_requests").insert({
-      id: requestId,
-      customer_name: data.name,
-      phone: data.phone,
-      service_type: data.serviceType,
-      city_area: data.cityArea,
-      preferred_date: data.preferredDate,
-      language: data.language,
-      notes: data.notes || null,
-    });
+    for (let attempt = 0; attempt < 5 && !inserted; attempt += 1) {
+      referenceCode = generateReferenceCode();
+      const { error } = await supabase.from("service_requests").insert({
+        id: crypto.randomUUID(),
+        reference_code: referenceCode,
+        otp_hash: hashCompletionOtp(otp, referenceCode),
+        customer_name: data.name,
+        phone: data.phone,
+        service_type: data.serviceType,
+        city_area: data.cityArea,
+        preferred_date: data.preferredDate,
+        language: data.language,
+        notes: data.notes || null,
+      });
 
-    if (error) {
+      if (!error) {
+        inserted = true;
+      } else if (error.code !== "23505") {
+        return {
+          status: "error",
+          message: "We could not save your request. Please try again.",
+        };
+      }
+    }
+
+    if (!inserted || !referenceCode) {
       return {
         status: "error",
         message: "We could not save your request. Please try again.",
@@ -85,7 +112,8 @@ export async function submitServiceRequest(input: unknown): Promise<SubmitReques
 
     return {
       status: "success",
-      requestId,
+      referenceCode,
+      otp,
       message: "Your service request was submitted successfully.",
     };
   } catch {

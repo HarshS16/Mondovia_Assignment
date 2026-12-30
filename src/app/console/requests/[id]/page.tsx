@@ -7,6 +7,7 @@ import { STATUS_LABELS } from "@/lib/workflow";
 import type { AuditEvent } from "@/lib/types";
 import { ProviderAssignment } from "../../components/provider-assignment";
 import { StatusActions } from "../../components/status-actions";
+import { OtpVerification } from "../../components/otp-verification";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,10 @@ function auditDescription(event: AuditEvent): string {
   if (event.event_type === "provider_assigned") {
     return "Provider assigned";
   }
-  return "Provider unassigned";
+  if (event.event_type === "provider_unassigned") {
+    return "Provider unassigned";
+  }
+  return "Completion OTP verified";
 }
 
 export default async function RequestDetailPage({
@@ -86,7 +90,10 @@ export default async function RequestDetailPage({
               {request.customer_name}
             </h1>
             <p className="mt-1 text-sm text-zinc-500">
-              Request ID: <code className="font-mono">{request.id}</code>
+              Request ID:{" "}
+              <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono font-semibold text-zinc-900">
+                {request.reference_code}
+              </code>
             </p>
           </div>
           <span
@@ -158,6 +165,18 @@ export default async function RequestDetailPage({
             </p>
             <div className="mt-4">
               <StatusActions requestId={request.id} currentStatus={request.status} />
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-zinc-950">Completion OTP</h2>
+            <div className="mt-4">
+              <OtpVerification
+                key={request.id}
+                requestId={request.id}
+                verified={Boolean(request.otp_verified_at)}
+                verifiedAt={request.otp_verified_at}
+              />
             </div>
           </section>
         </div>

@@ -95,7 +95,7 @@ export async function listServiceRequests(
   }
   if (filters.q) {
     query = query.or(
-      `customer_name.ilike.%${filters.q}%,phone.ilike.%${filters.q}%,city_area.ilike.%${filters.q}%`,
+      `customer_name.ilike.%${filters.q}%,phone.ilike.%${filters.q}%,city_area.ilike.%${filters.q}%,reference_code.ilike.%${filters.q}%`,
     );
   }
 

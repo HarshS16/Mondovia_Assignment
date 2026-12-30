@@ -26,17 +26,29 @@ Requests move forward only:
 `new → contacted → matched → closed`
 
 `closed` is terminal: it cannot be reopened or assigned. Provider assignment is
-allowed while a request is `new`, `contacted`, or `matched`.
+allowed while a request is `new`, `contacted`, or `matched`. Closing a request
+requires the customer's 4-digit completion OTP to be verified first — both in
+the Server Action and enforced again by a database trigger.
+
+Each request gets a short 6-character hexadecimal `reference_code` shown to the
+customer as their request ID, plus a one-time 4-digit completion OTP shown once
+on the confirmation screen. Only a SHA-256 hash of `otp:reference_code` is
+stored; staff verify the raw OTP through a security-definer RPC that records an
+`otp_verified` audit event.
 
 ## Database model
 
-Migration: `supabase/migrations/20261230000000_init.sql`
+Migrations (run in order):
+
+- `supabase/migrations/20261230000000_init.sql`
+- `supabase/migrations/20261231000000_reference_code_and_otp.sql`
+- `supabase/migrations/20261231000001_fix_verify_otp_search_path.sql`
 
 - `staff_profiles` — maps Supabase Auth users to staff/admin access
 - `providers` — seeded service providers
-- `service_requests` — customer requests and current status/provider
+- `service_requests` — customer requests, status/provider, reference code, OTP hash/verification
 - `provider_assignments` — assignment history with one active assignment per request
-- `audit_events` — status and assignment audit trail
+- `audit_events` — status, assignment, and OTP-verification audit trail
 - `request_rate_limits` — hashed keys used by the public-form rate limit RPC
 
 ## Access control and RLS
@@ -44,8 +56,9 @@ Migration: `supabase/migrations/20261230000000_init.sql`
 Row-Level Security is enabled on every application table.
 
 - Anonymous visitors can only insert into `service_requests`, and only the
-  customer-facing columns. `status` defaults to `new`, and
-  `assigned_provider_id` cannot be supplied by anonymous clients.
+  customer-facing columns plus `reference_code` and `otp_hash`. `status`
+  defaults to `new`, and `assigned_provider_id` cannot be supplied by
+  anonymous clients.
 - Authenticated users can read console tables only when `public.is_staff()`
   confirms an active `staff_profiles` row for `auth.uid()`.
 - Staff can update only `status`, `assigned_provider_id`, and `updated_at` on

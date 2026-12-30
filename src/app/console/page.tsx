@@ -184,7 +184,9 @@ export default async function ConsolePage({
                       >
                         {request.customer_name}
                       </Link>
-                      <div className="text-xs text-zinc-500">{request.phone}</div>
+                      <div className="text-xs text-zinc-500">
+                        {request.reference_code} · {request.phone}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-zinc-700">{request.service_type}</td>
                     <td className="px-4 py-3 text-zinc-700">{request.city_area}</td>

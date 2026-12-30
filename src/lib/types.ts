@@ -2,6 +2,7 @@ import type { RequestLanguage, RequestStatus, ServiceType } from "./requests";
 
 export type ServiceRequest = {
   id: string;
+  reference_code: string;
   customer_name: string;
   phone: string;
   service_type: ServiceType;
@@ -11,6 +12,8 @@ export type ServiceRequest = {
   notes: string | null;
   status: RequestStatus;
   assigned_provider_id: string | null;
+  otp_verified_at: string | null;
+  otp_verified_by: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -38,7 +41,7 @@ export type ProviderAssignment = {
 export type AuditEvent = {
   id: string;
   request_id: string;
-  event_type: "status_changed" | "provider_assigned" | "provider_unassigned";
+  event_type: "status_changed" | "provider_assigned" | "provider_unassigned" | "otp_verified";
   from_status: RequestStatus | null;
   to_status: RequestStatus | null;
   from_provider_id: string | null;

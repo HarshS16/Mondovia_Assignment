@@ -13,6 +13,7 @@ export type ConsoleActionState =
 
 const requestIdSchema = z.string().uuid();
 const providerIdSchema = z.string().uuid().nullable();
+const otpSchema = z.string().regex(/^\d{4}$/, "Enter the 4-digit OTP.");
 
 export async function updateRequestStatus(
   requestId: string,
@@ -30,12 +31,19 @@ export async function updateRequestStatus(
   const supabase = await createSupabaseServerClient();
   const { data: current, error: fetchError } = await supabase
     .from("service_requests")
-    .select("status")
+    .select("status, otp_verified_at")
     .eq("id", requestId)
     .maybeSingle();
 
   if (fetchError || !current) {
     return { status: "error", message: "Request not found." };
+  }
+
+  if (status === "closed" && !current.otp_verified_at) {
+    return {
+      status: "error",
+      message: "Verify the customer's completion OTP before closing this request.",
+    };
   }
 
   const currentStatus = current.status as Parameters<typeof canTransitionStatus>[0];
@@ -121,6 +129,33 @@ export async function assignRequestProvider(
 
   refresh();
   return { status: "success" };
+}
+
+export async function verifyRequestOtp(
+  requestId: string,
+  otp: string,
+): Promise<ConsoleActionState> {
+  const staff = await getStaffSession();
+  if (!staff) {
+    return { status: "error", message: "Your session has expired. Please sign in again." };
+  }
+
+  if (!requestIdSchema.safeParse(requestId).success || !otpSchema.safeParse(otp).success) {
+    return { status: "error", message: "Enter the 4-digit OTP shown by the customer." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("verify_request_otp", {
+    p_request_id: requestId,
+    p_otp: otp,
+  });
+
+  if (error || data !== true) {
+    return { status: "error", message: "That OTP is incorrect. Ask the customer to confirm it." };
+  }
+
+  refresh();
+  return { status: "success", message: "OTP verified." };
 }
 
 export async function signOut(): Promise<void> {
