@@ -80,6 +80,21 @@ export function RequestForm() {
   }
 
   return (
+    <>
+      <div className="mb-8">
+        <p className="text-sm font-medium uppercase tracking-wide text-zinc-500">
+          Mondovia services
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950">
+          Submit a service request
+        </h1>
+        <p className="mt-3 text-zinc-600">
+          Fill out the form below and our operations team will contact you to match
+          your request with the right provider.
+        </p>
+      </div>
+
+      <section className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
       <input
         type="text"
@@ -183,5 +198,7 @@ export function RequestForm() {
         {isPending || isSubmitting ? "Submitting..." : "Submit request"}
       </button>
     </form>
+      </section>
+    </>
   );
 }
