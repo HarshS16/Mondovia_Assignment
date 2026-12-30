@@ -1,0 +1,27 @@
+import "server-only";
+
+import { createClient } from "@supabase/supabase-js";
+
+function getSupabaseEnv() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !anonKey) {
+    throw new Error(
+      "Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY. Copy .env.example to .env.local and fill in your Supabase project values.",
+    );
+  }
+
+  return { url, anonKey };
+}
+
+export function createPublicSupabaseClient() {
+  const { url, anonKey } = getSupabaseEnv();
+
+  return createClient(url, anonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
