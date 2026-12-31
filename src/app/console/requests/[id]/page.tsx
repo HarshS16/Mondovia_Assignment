@@ -113,9 +113,10 @@ export default async function RequestDetailPage({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm lg:col-span-2">
+        <div className="space-y-6 lg:col-span-2">
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
           <h2 className="text-lg font-semibold text-zinc-950">Request details</h2>
-          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">Phone</dt>
               <dd className="mt-1 text-sm text-zinc-900">{request.phone}</dd>
@@ -140,7 +141,7 @@ export default async function RequestDetailPage({
               <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">Created</dt>
               <dd className="mt-1 text-sm text-zinc-900">{formatDateTime(request.created_at)}</dd>
             </div>
-            <div className="sm:col-span-2">
+            <div className="col-span-2 sm:col-span-3">
               <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">Notes</dt>
               <dd className="mt-1 whitespace-pre-wrap text-sm text-zinc-900">
                 {request.notes || "No notes provided."}
@@ -148,6 +149,37 @@ export default async function RequestDetailPage({
             </div>
           </dl>
         </section>
+
+        <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold text-zinc-950">Audit timeline</h2>
+          {auditEvents.length === 0 ? (
+            <p className="mt-3 text-sm text-zinc-500">No audit events yet.</p>
+          ) : (
+            <ol className="mt-4 space-y-4">
+              {auditEvents.map((event) => (
+                <li key={event.id} className="border-l-2 border-zinc-200 pl-4">
+                  <p className="text-sm font-medium text-zinc-900">{auditDescription(event)}</p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {formatDateTime(event.created_at)}
+                    {event.actor_id ? ` · Staff ${event.actor_id.slice(0, 8)}` : " · System"}
+                  </p>
+                  {(event.from_provider_id || event.to_provider_id) && event.event_type !== "status_changed" ? (
+                    <p className="mt-1 text-xs text-zinc-500">
+                      {event.from_provider_id
+                        ? providerNames[event.from_provider_id] ?? "Previous provider"
+                        : "Unassigned"}
+                      {" → "}
+                      {event.to_provider_id
+                        ? providerNames[event.to_provider_id] ?? "Provider"
+                        : "Unassigned"}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+        </div>
 
         <div className="space-y-6">
           <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
@@ -196,36 +228,6 @@ export default async function RequestDetailPage({
           </section>
         </div>
       </div>
-
-      <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-zinc-950">Audit timeline</h2>
-        {auditEvents.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No audit events yet.</p>
-        ) : (
-          <ol className="mt-4 space-y-4">
-            {auditEvents.map((event) => (
-              <li key={event.id} className="border-l-2 border-zinc-200 pl-4">
-                <p className="text-sm font-medium text-zinc-900">{auditDescription(event)}</p>
-                <p className="mt-1 text-xs text-zinc-500">
-                  {formatDateTime(event.created_at)}
-                  {event.actor_id ? ` · Staff ${event.actor_id.slice(0, 8)}` : " · System"}
-                </p>
-                {(event.from_provider_id || event.to_provider_id) && event.event_type !== "status_changed" ? (
-                  <p className="mt-1 text-xs text-zinc-500">
-                    {event.from_provider_id
-                      ? providerNames[event.from_provider_id] ?? "Previous provider"
-                      : "Unassigned"}
-                    {" → "}
-                    {event.to_provider_id
-                      ? providerNames[event.to_provider_id] ?? "Provider"
-                      : "Unassigned"}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
     </div>
   );
 }
