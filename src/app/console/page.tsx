@@ -106,12 +106,12 @@ export default async function ConsolePage({
             name="q"
             defaultValue={filters.q}
             placeholder="Search name, phone, area"
-            className="rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-500 md:col-span-2"
+            className="rounded-md border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-500 focus:border-zinc-500 md:col-span-2"
           />
           <select
             name="status"
             defaultValue={filters.status}
-            className="rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+            className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-500"
           >
             <option value="">All statuses</option>
             {REQUEST_STATUSES.map((status) => (
@@ -123,7 +123,7 @@ export default async function ConsolePage({
           <select
             name="service"
             defaultValue={filters.service}
-            className="rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+            className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-500"
           >
             <option value="">All services</option>
             {SERVICE_TYPES.map((service) => (
@@ -138,7 +138,7 @@ export default async function ConsolePage({
               name="city"
               defaultValue={filters.city}
               placeholder="City / area"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-500"
+              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-500 focus:border-zinc-500"
             />
             <button
               type="submit"
