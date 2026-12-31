@@ -14,6 +14,7 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -23,17 +24,61 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Dark theme: remap the palette variables so every zinc/white/status utility
+   adapts without touching component markup. */
+.dark {
+  --background: #101012;
+  --foreground: #ededed;
+  color-scheme: dark;
+
+  --color-white: #1c1c1f;
+
+  --color-zinc-50: #101012;
+  --color-zinc-100: #1c1c1f;
+  --color-zinc-200: #2e2e33;
+  --color-zinc-300: #45454d;
+  --color-zinc-400: #8b8b94;
+  --color-zinc-500: #a1a1aa;
+  --color-zinc-600: #c9c9cf;
+  --color-zinc-700: #e4e4e7;
+  --color-zinc-800: #f4f4f5;
+  --color-zinc-900: #fafafa;
+  --color-zinc-950: #ffffff;
+
+  --color-card: #1c1c1f;
+  --color-card-foreground: #fafafa;
+  --color-primary: #fafafa;
+  --color-primary-foreground: #18181b;
+  --color-muted: #27272a;
+  --color-muted-foreground: #a1a1aa;
+  --color-border: #3f3f46;
+
+  --color-red-50: #450a0a;
+  --color-red-200: #991b1b;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+
+  --color-emerald-50: #022c22;
+  --color-emerald-100: #064e3b;
+  --color-emerald-200: #047857;
+  --color-emerald-800: #6ee7b7;
+  --color-emerald-900: #a7f3d0;
+  --color-emerald-950: #d1fae5;
+
+  --color-blue-100: #172554;
+  --color-blue-800: #93c5fd;
+
+  --color-amber-100: #451a03;
+  --color-amber-800: #fcd34d;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 button:not(:disabled) {
