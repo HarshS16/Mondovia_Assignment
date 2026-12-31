@@ -4,11 +4,13 @@ import { requireStaff } from "@/lib/auth";
 import {
   CONSOLE_PAGE_SIZE,
   getStatusCounts,
+  listProviderOptions,
   listServiceRequests,
   parseConsoleFilters,
   parsePage,
 } from "@/lib/console";
-import { REQUEST_STATUSES, SERVICE_TYPES } from "@/lib/requests";
+import { FilterBar } from "./components/filter-bar";
+import { REQUEST_STATUSES } from "@/lib/requests";
 import type { RequestStatus } from "@/lib/requests";
 import { STATUS_LABELS } from "@/lib/workflow";
 
@@ -57,12 +59,15 @@ export default async function ConsolePage({
     service: firstParam(params.service),
     city: firstParam(params.city),
     date: firstParam(params.date),
+    provider: firstParam(params.provider),
+    otp: firstParam(params.otp),
   });
   const page = parsePage(firstParam(params.page));
 
-  const [result, counts] = await Promise.all([
+  const [result, counts, providerOptions] = await Promise.all([
     listServiceRequests(filters, page),
     getStatusCounts(),
+    listProviderOptions(),
   ]);
 
   const buildQuery = (nextPage?: number) => {
@@ -72,6 +77,8 @@ export default async function ConsolePage({
     if (filters.service) search.set("service", filters.service);
     if (filters.city) search.set("city", filters.city);
     if (filters.date) search.set("date", filters.date);
+    if (filters.provider) search.set("provider", filters.provider);
+    if (filters.otp) search.set("otp", filters.otp);
     if (nextPage && nextPage > 1) search.set("page", String(nextPage));
     return search.toString();
   };
@@ -125,64 +132,7 @@ export default async function ConsolePage({
       </section>
 
       <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-        <form action="/console" method="get" className="grid gap-3 md:grid-cols-5">
-          <input
-            type="search"
-            name="q"
-            defaultValue={filters.q}
-            placeholder="Search name, phone, area"
-            className="rounded-md border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-500 focus:border-zinc-500 md:col-span-2"
-          />
-          <select
-            name="status"
-            defaultValue={filters.status}
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-500"
-          >
-            <option value="">All statuses</option>
-            {REQUEST_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
-          <select
-            name="service"
-            defaultValue={filters.service}
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-500"
-          >
-            <option value="">All services</option>
-            {SERVICE_TYPES.map((service) => (
-              <option key={service} value={service}>
-                {service}
-              </option>
-            ))}
-          </select>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              name="city"
-              defaultValue={filters.city}
-              placeholder="City / area"
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-500 focus:border-zinc-500"
-            />
-            <button
-              type="submit"
-              className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
-            >
-              Filter
-            </button>
-          </div>
-        </form>
-        {filters.date ? (
-          <div className="mt-3 flex items-center gap-2 text-sm">
-            <span className="rounded-full bg-zinc-100 px-3 py-1 text-zinc-700">
-              Preferred date: {formatDate(filters.date)}
-            </span>
-            <Link href="/console" className="text-zinc-500 hover:text-zinc-800 hover:underline">
-              Clear
-            </Link>
-          </div>
-        ) : null}
+        <FilterBar filters={filters} providers={providerOptions} />
       </section>
 
       <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">

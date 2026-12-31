@@ -7,12 +7,16 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const CONSOLE_PAGE_SIZE = 10;
 
+export type OtpFilter = "" | "verified" | "unverified";
+
 export type ConsoleFilters = {
   q: string;
   status: RequestStatus | "";
   service: ServiceType | "";
   city: string;
   date: string;
+  provider: string;
+  otp: OtpFilter;
 };
 
 export type ConsoleRequestItem = ServiceRequest & {
@@ -45,6 +49,7 @@ function isServiceType(value: string): value is ServiceType {
 }
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const UUID_LIKE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function parseConsoleFilters(input: {
   q?: string;
@@ -52,6 +57,8 @@ export function parseConsoleFilters(input: {
   service?: string;
   city?: string;
   date?: string;
+  provider?: string;
+  otp?: string;
 }): ConsoleFilters {
   return {
     q: sanitizeSearch(input.q ?? ""),
@@ -59,6 +66,9 @@ export function parseConsoleFilters(input: {
     service: input.service && isServiceType(input.service) ? input.service : "",
     city: sanitizeSearch(input.city ?? ""),
     date: input.date && DATE_PATTERN.test(input.date) ? input.date : "",
+    provider:
+      input.provider && UUID_LIKE_PATTERN.test(input.provider) ? input.provider : "",
+    otp: input.otp === "verified" || input.otp === "unverified" ? input.otp : "",
   };
 }
 
@@ -100,6 +110,14 @@ export async function listServiceRequests(
   }
   if (filters.date) {
     query = query.eq("preferred_date", filters.date);
+  }
+  if (filters.provider) {
+    query = query.eq("assigned_provider_id", filters.provider);
+  }
+  if (filters.otp === "verified") {
+    query = query.not("otp_verified_at", "is", null);
+  } else if (filters.otp === "unverified") {
+    query = query.is("otp_verified_at", null);
   }
   if (filters.q) {
     query = query.or(
@@ -297,6 +315,14 @@ export async function exportServiceRequestsCsv(
   if (filters.date) {
     query = query.eq("preferred_date", filters.date);
   }
+  if (filters.provider) {
+    query = query.eq("assigned_provider_id", filters.provider);
+  }
+  if (filters.otp === "verified") {
+    query = query.not("otp_verified_at", "is", null);
+  } else if (filters.otp === "unverified") {
+    query = query.is("otp_verified_at", null);
+  }
   if (filters.q) {
     query = query.or(
       `customer_name.ilike.%${filters.q}%,phone.ilike.%${filters.q}%,city_area.ilike.%${filters.q}%,reference_code.ilike.%${filters.q}%`,
@@ -366,6 +392,16 @@ export async function exportServiceRequestsCsv(
   }
 
   return lines.join("\r\n");
+}
+
+export async function listProviderOptions(): Promise<{ id: string; name: string }[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("providers")
+    .select("id, name")
+    .eq("is_active", true)
+    .order("name");
+  return (data ?? []) as { id: string; name: string }[];
 }
 
 export async function getPreferredDateCounts(

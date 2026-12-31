@@ -13,6 +13,8 @@ export async function GET(request: Request) {
     service: searchParams.get("service") ?? undefined,
     city: searchParams.get("city") ?? undefined,
     date: searchParams.get("date") ?? undefined,
+    provider: searchParams.get("provider") ?? undefined,
+    otp: searchParams.get("otp") ?? undefined,
   });
 
   const csv = await exportServiceRequestsCsv(filters);
