@@ -8,11 +8,13 @@ export function ProviderAssignment({
   requestId,
   currentProviderId,
   providers,
+  suggestedProviderId,
   disabled,
 }: {
   requestId: string;
   currentProviderId: string | null;
   providers: { id: string; name: string }[];
+  suggestedProviderId?: string | null;
   disabled: boolean;
 }) {
   const [message, setMessage] = useState("");
@@ -49,6 +51,7 @@ export function ProviderAssignment({
           {providers.map((provider) => (
             <option key={provider.id} value={provider.id}>
               {provider.name}
+              {provider.id === suggestedProviderId ? " (suggested)" : ""}
             </option>
           ))}
         </select>

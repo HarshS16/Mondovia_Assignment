@@ -68,6 +68,13 @@ export function RequestForm() {
             <p className="mt-2">{result.message}</p>
           </div>
         )}
+        {result.possibleDuplicate ? (
+          <div className="w-full max-w-sm rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            We noticed a similar open request from this phone number for the same
+            service in the last 7 days. If this was a mistake, no action is needed —
+            otherwise our team will contact you about both.
+          </div>
+        ) : null}
         <button
           type="button"
           onClick={startAnotherRequest}

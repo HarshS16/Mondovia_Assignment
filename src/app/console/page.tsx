@@ -56,6 +56,7 @@ export default async function ConsolePage({
     status: firstParam(params.status),
     service: firstParam(params.service),
     city: firstParam(params.city),
+    date: firstParam(params.date),
   });
   const page = parsePage(firstParam(params.page));
 
@@ -64,24 +65,48 @@ export default async function ConsolePage({
     getStatusCounts(),
   ]);
 
-  const buildHref = (nextPage: number) => {
+  const buildQuery = (nextPage?: number) => {
     const search = new URLSearchParams();
     if (filters.q) search.set("q", filters.q);
     if (filters.status) search.set("status", filters.status);
     if (filters.service) search.set("service", filters.service);
     if (filters.city) search.set("city", filters.city);
-    if (nextPage > 1) search.set("page", String(nextPage));
-    const query = search.toString();
+    if (filters.date) search.set("date", filters.date);
+    if (nextPage && nextPage > 1) search.set("page", String(nextPage));
+    return search.toString();
+  };
+
+  const buildHref = (nextPage: number) => {
+    const query = buildQuery(nextPage);
     return query ? `/console?${query}` : "/console";
   };
 
+  const exportQuery = buildQuery();
+  const exportHref = exportQuery ? `/console/export?${exportQuery}` : "/console/export";
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-zinc-950">Requests</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Review incoming service requests, assign providers, and update status.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-zinc-950">Requests</h1>
+          <p className="mt-1 text-sm text-zinc-600">
+            Review incoming service requests, assign providers, and update status.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link
+            href="/console/calendar"
+            className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+          >
+            Calendar
+          </Link>
+          <a
+            href={exportHref}
+            className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+          >
+            Export CSV
+          </a>
+        </div>
       </div>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -148,6 +173,16 @@ export default async function ConsolePage({
             </button>
           </div>
         </form>
+        {filters.date ? (
+          <div className="mt-3 flex items-center gap-2 text-sm">
+            <span className="rounded-full bg-zinc-100 px-3 py-1 text-zinc-700">
+              Preferred date: {formatDate(filters.date)}
+            </span>
+            <Link href="/console" className="text-zinc-500 hover:text-zinc-800 hover:underline">
+              Clear
+            </Link>
+          </div>
+        ) : null}
       </section>
 
       <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">

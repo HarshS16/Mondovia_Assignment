@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { requireStaff } from "@/lib/auth";
 import { getRequestDetail } from "@/lib/console";
+import { rankProvidersForRequest } from "@/lib/providers";
 import { STATUS_LABELS } from "@/lib/workflow";
 import type { AuditEvent } from "@/lib/types";
 import { ProviderAssignment } from "../../components/provider-assignment";
@@ -77,6 +78,13 @@ export default async function RequestDetailPage({
     notFound();
   }
 
+  const { ranked: rankedProviders, topProviderId } = rankProvidersForRequest(
+    providers,
+    request,
+  );
+  const suggestedProvider = topProviderId
+    ? providers.find((provider) => provider.id === topProviderId) ?? null
+    : null;
 
   return (
     <div className="space-y-6">
@@ -147,12 +155,19 @@ export default async function RequestDetailPage({
             <p className="mt-1 text-sm text-zinc-500">
               {provider ? provider.name : "No provider assigned."}
             </p>
+            {suggestedProvider ? (
+              <p className="mt-2 rounded-md bg-zinc-100 px-3 py-2 text-xs text-zinc-700">
+                Suggested: {suggestedProvider.name} — best match for this
+                request&apos;s area and language.
+              </p>
+            ) : null}
             <div className="mt-4">
               <ProviderAssignment
                 key={request.assigned_provider_id ?? "unassigned"}
                 requestId={request.id}
                 currentProviderId={request.assigned_provider_id}
-                providers={providers.map((item) => ({ id: item.id, name: item.name }))}
+                providers={rankedProviders.map((item) => ({ id: item.id, name: item.name }))}
+                suggestedProviderId={topProviderId}
                 disabled={request.status === "closed"}
               />
             </div>

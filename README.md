@@ -16,8 +16,9 @@ protected staff operations console.
 - `/` — landing page
 - `/request` — public request form (no login)
 - `/login` — staff email/password sign in
-- `/console` — staff request list, status dashboard, search/filter/pagination
-- `/console/requests/[id]` — request detail, provider assignment, status update, audit timeline
+- `/console` — staff request list, status dashboard, search/filter/pagination, CSV export
+- `/console/calendar` — month view of requests by preferred date
+- `/console/requests/[id]` — request detail, provider assignment with suggestions, OTP verification, status update, audit timeline
 
 ## Status workflow
 
@@ -43,6 +44,7 @@ Migrations (run in order):
 - `supabase/migrations/20261230000000_init.sql`
 - `supabase/migrations/20261231000000_reference_code_and_otp.sql`
 - `supabase/migrations/20261231000001_fix_verify_otp_search_path.sql`
+- `supabase/migrations/20261231000002_stretch_features.sql`
 
 - `staff_profiles` — maps Supabase Auth users to staff/admin access
 - `providers` — seeded service providers
@@ -141,6 +143,22 @@ The public form includes a honeypot field. Submissions are also rate-limited by
 a database-backed RPC using a SHA-256 hash of client IP + phone number
 (currently 5 submissions per hour per key). This is a lightweight guard, not a
 full CAPTCHA replacement.
+
+## Stretch features
+
+- **Status dashboard** — live counts per status on `/console`, each linking to a
+  filtered list.
+- **Rate limit / bot guard** — honeypot field plus a database-backed fixed-window
+  rate limit (5 submissions/hour per hashed IP+phone key).
+- **Duplicate-request warning** — `find_open_duplicate` RPC flags submissions
+  matching an open request with the same phone and service type within 7 days;
+  the confirmation screen shows a notice (the request is still saved).
+- **Provider suggestion ranking** — providers are scored by service-area and
+  language match and sorted in the assignment dropdown with a "suggested" label.
+- **CSV export** — `/console/export` downloads the currently filtered request
+  list (respects search/status/service/city/date filters, max 1000 rows).
+- **Calendar view** — `/console/calendar` shows request counts by preferred date;
+  selecting a day filters `/console` to that date.
 
 ## Known limitations
 

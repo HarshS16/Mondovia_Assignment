@@ -43,16 +43,15 @@
 
 ## Scope
 
-Included after the core:
+All planned stretch goals are included:
 
 - Status dashboard counts on `/console`
 - Rate limit / simple bot guard on `/request`
-
-Skipped for now:
-
-- Duplicate-request warning
-- Provider suggestion ranking
-- CSV export / calendar view
+- Duplicate-request warning via `find_open_duplicate` RPC (same phone +
+  service type, open request within 7 days); warns but still saves
+- Provider suggestion ranking by service-area and language match
+- CSV export of the filtered request list at `/console/export`
+- Calendar view of requests by preferred date at `/console/calendar`
 
 ## AI tool usage
 

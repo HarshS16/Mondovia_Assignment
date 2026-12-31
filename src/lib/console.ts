@@ -12,6 +12,7 @@ export type ConsoleFilters = {
   status: RequestStatus | "";
   service: ServiceType | "";
   city: string;
+  date: string;
 };
 
 export type ConsoleRequestItem = ServiceRequest & {
@@ -43,17 +44,21 @@ function isServiceType(value: string): value is ServiceType {
   return SERVICE_TYPES.includes(value as ServiceType);
 }
 
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 export function parseConsoleFilters(input: {
   q?: string;
   status?: string;
   service?: string;
   city?: string;
+  date?: string;
 }): ConsoleFilters {
   return {
     q: sanitizeSearch(input.q ?? ""),
     status: input.status && isRequestStatus(input.status) ? input.status : "",
     service: input.service && isServiceType(input.service) ? input.service : "",
     city: sanitizeSearch(input.city ?? ""),
+    date: input.date && DATE_PATTERN.test(input.date) ? input.date : "",
   };
 }
 
@@ -92,6 +97,9 @@ export async function listServiceRequests(
   }
   if (filters.city) {
     query = query.ilike("city_area", `%${filters.city}%`);
+  }
+  if (filters.date) {
+    query = query.eq("preferred_date", filters.date);
   }
   if (filters.q) {
     query = query.or(
@@ -259,4 +267,128 @@ export async function getRequestDetail(id: string): Promise<RequestDetailResult>
       ? "Some request details could not be loaded."
       : undefined,
   };
+}
+
+function csvCell(value: string | number | null | undefined): string {
+  const text = value == null ? "" : String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+export async function exportServiceRequestsCsv(
+  filters: ConsoleFilters,
+): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+
+  let query = supabase
+    .from("service_requests")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(1000);
+
+  if (filters.status) {
+    query = query.eq("status", filters.status);
+  }
+  if (filters.service) {
+    query = query.eq("service_type", filters.service);
+  }
+  if (filters.city) {
+    query = query.ilike("city_area", `%${filters.city}%`);
+  }
+  if (filters.date) {
+    query = query.eq("preferred_date", filters.date);
+  }
+  if (filters.q) {
+    query = query.or(
+      `customer_name.ilike.%${filters.q}%,phone.ilike.%${filters.q}%,city_area.ilike.%${filters.q}%,reference_code.ilike.%${filters.q}%`,
+    );
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    return null;
+  }
+
+  const requests = (data ?? []) as unknown as ServiceRequest[];
+  const providerIds = Array.from(
+    new Set(
+      requests
+        .map((request) => request.assigned_provider_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+
+  const providerNames = new Map<string, string>();
+  if (providerIds.length > 0) {
+    const { data: providers } = await supabase
+      .from("providers")
+      .select("id, name")
+      .in("id", providerIds);
+    (providers ?? []).forEach((provider: { id: string; name: string }) => {
+      providerNames.set(provider.id, provider.name);
+    });
+  }
+
+  const header = [
+    "reference_code",
+    "customer_name",
+    "phone",
+    "service_type",
+    "city_area",
+    "preferred_date",
+    "language",
+    "status",
+    "provider",
+    "otp_verified",
+    "created_at",
+  ];
+
+  const lines = [header.join(",")];
+  for (const request of requests) {
+    lines.push(
+      [
+        request.reference_code,
+        request.customer_name,
+        request.phone,
+        request.service_type,
+        request.city_area,
+        request.preferred_date,
+        request.language,
+        request.status,
+        request.assigned_provider_id
+          ? providerNames.get(request.assigned_provider_id) ?? ""
+          : "",
+        request.otp_verified_at ? "yes" : "no",
+        request.created_at,
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+  }
+
+  return lines.join("\r\n");
+}
+
+export async function getPreferredDateCounts(
+  year: number,
+  month: number,
+): Promise<Record<string, number> | null> {
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 1));
+  const supabase = await createSupabaseServerClient();
+
+  const { data, error } = await supabase
+    .from("service_requests")
+    .select("preferred_date")
+    .gte("preferred_date", start.toISOString().slice(0, 10))
+    .lt("preferred_date", end.toISOString().slice(0, 10));
+
+  if (error) {
+    return null;
+  }
+
+  const counts: Record<string, number> = {};
+  (data ?? []).forEach((row: { preferred_date: string }) => {
+    counts[row.preferred_date] = (counts[row.preferred_date] ?? 0) + 1;
+  });
+  return counts;
 }

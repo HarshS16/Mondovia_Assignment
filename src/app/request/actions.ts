@@ -17,6 +17,7 @@ export type SubmitRequestState =
       status: "success";
       referenceCode: string | null;
       otp: string | null;
+      possibleDuplicate: boolean;
       message: string;
     }
   | { status: "error"; message: string };
@@ -38,6 +39,7 @@ export async function submitServiceRequest(input: unknown): Promise<SubmitReques
       status: "success",
       referenceCode: null,
       otp: null,
+      possibleDuplicate: false,
       message: "Your request has been received.",
     };
   }
@@ -73,6 +75,12 @@ export async function submitServiceRequest(input: unknown): Promise<SubmitReques
         message: "Too many requests were submitted recently. Please try again later.",
       };
     }
+
+    const { data: duplicate } = await supabase.rpc("find_open_duplicate", {
+      p_phone: data.phone,
+      p_service_type: data.serviceType,
+      p_within_days: 7,
+    });
 
     const otp = generateCompletionOtp();
     let referenceCode: string | null = null;
@@ -114,6 +122,7 @@ export async function submitServiceRequest(input: unknown): Promise<SubmitReques
       status: "success",
       referenceCode,
       otp,
+      possibleDuplicate: duplicate === true,
       message: "Your service request was submitted successfully.",
     };
   } catch {
