@@ -11,6 +11,12 @@ protected staff operations console.
 - Zod + React Hook Form for shared/client/server validation
 - Vitest for workflow and schema tests
 
+## Walkthrough recording
+
+[Watch the walkthrough on Loom](https://www.loom.com/share/0897bd8835e44f81afe6ba6cd14b1b8b)
+— covers the public form, saved request, staff login, console, provider
+assignment, status changes, OTP-verified close, and the audit timeline.
+
 ## Routes
 
 - `/` — landing page
@@ -200,4 +206,3 @@ full CAPTCHA replacement.
   names.
 - The far-future date check (> 1 year) is a client-side confirmation only; the
   schema does not restrict how far ahead a preferred date can be.
-- Walkthrough recording: _add the final recording link here before submission._
