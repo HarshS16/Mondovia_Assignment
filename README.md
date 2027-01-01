@@ -37,6 +37,17 @@ on the confirmation screen. Only a SHA-256 hash of `otp:reference_code` is
 stored; staff verify the raw OTP through a security-definer RPC that records an
 `otp_verified` audit event.
 
+## Architecture
+
+The app is a single Next.js App Router codebase. Public flows (`/`, `/request`)
+are static pages; `/console*` routes are server-rendered behind auth. All
+writes go through Server Actions (`src/app/request/actions.ts`,
+`src/app/console/actions.ts`) which re-validate input with the shared Zod
+schema, verify the staff session, and delegate persistence to Supabase. Reads
+use the anon key under RLS; security-definer RPCs and triggers handle OTP
+verification, rate limiting, duplicate detection, and audit writes. There is
+no client-side data fetching — filters are URL params rendered on the server.
+
 ## Database model
 
 Migrations (run in order):
@@ -81,9 +92,9 @@ Row-Level Security is enabled on every application table.
    npm install
    ```
 
-2. Create a Supabase project and run the SQL migration in
-   `supabase/migrations/20261230000000_init.sql` using the Supabase SQL editor,
-   or link the Supabase CLI and run `supabase db push`.
+2. Create a Supabase project and run the SQL migrations in `supabase/migrations/`
+   **in filename order** using the Supabase SQL editor, or link the Supabase CLI
+   and run `supabase db push`.
 
 3. Copy `.env.example` to `.env.local` and fill in:
 
@@ -160,6 +171,24 @@ full CAPTCHA replacement.
 - **Calendar view** — `/console/calendar` shows request counts by preferred date;
   selecting a day filters `/console` to that date.
 
+## Additional features beyond the brief
+
+- **Booking-ticket confirmation** — after submitting, `/request` shows an
+  animated ticket-style receipt with the reference code, service details, and
+  the completion OTP (the OTP is only displayed this once).
+- **Printable / PDF receipt** — the confirmation screen has a "Print receipt
+  (PDF)" button that uses the browser print dialog (save as PDF) with print CSS
+  that isolates the ticket.
+- **Light/dark theme toggle** — a curtain-animation toggle fixed on every page;
+  the choice persists in `localStorage` and defaults to the OS preference.
+- **Far-future date warning** — if the preferred date is more than one year
+  away, a confirmation dialog asks the user to confirm before submitting.
+- **Debounced console filters** — search and filter inputs on `/console`
+  auto-apply after a 400 ms debounce via `router.replace`, with a reset button.
+- **URL-driven filters** — console filters are shareable via query params
+  (`q`, `status`, `service`, `city`, `date`, `provider`, `otp`); the calendar
+  and CSV export use the same parameters.
+
 ## Known limitations
 
 - The rate limiter is a simple fixed-window counter; concurrent requests can
@@ -167,8 +196,8 @@ full CAPTCHA replacement.
 - There is no CAPTCHA or email verification for the public form.
 - Status dashboard counts are computed in application code rather than a
   dedicated aggregate query.
-- Provider suggestion, duplicate detection, CSV export, and calendar views were
-  not included.
 - Audit timeline shows a truncated staff user ID rather than staff display
   names.
+- The far-future date check (> 1 year) is a client-side confirmation only; the
+  schema does not restrict how far ahead a preferred date can be.
 - Walkthrough recording: _add the final recording link here before submission._

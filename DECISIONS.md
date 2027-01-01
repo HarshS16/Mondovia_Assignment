@@ -53,17 +53,38 @@ All planned stretch goals are included:
 - CSV export of the filtered request list at `/console/export`
 - Calendar view of requests by preferred date at `/console/calendar`
 
+Nothing from the core brief was skipped.
+
+## Additional features and trade-offs
+
+- **Booking-ticket confirmation**: the success state is a ticket-style receipt
+  (reference code, service details, OTP, barcode) rather than a plain message,
+  so the customer has a single screen to screenshot or print. Confetti/barcode
+  are deterministic (seeded PRNG) to satisfy the React Compiler lint rule
+  against `Math.random()` during render.
+- **Printable receipt**: printing uses the browser print dialog ("Save as PDF")
+  plus print CSS that isolates `#booking-ticket`, avoiding a PDF dependency.
+- **Light/dark theme**: implemented by remapping the Tailwind zinc/status CSS
+  variables under a `.dark` class, so every existing component themes without
+  markup changes. Choice persists in `localStorage`; default follows the OS.
+- **Far-future date warning**: preferred dates more than one year out trigger a
+  confirmation dialog. This is a UX guard only — the schema intentionally does
+  not reject far-future dates.
+- **Debounced filters**: console filters write to the URL via `router.replace`
+  after a 400 ms debounce, keeping filter state shareable and server-rendered
+  rather than adding client-side data fetching.
+
 ## AI tool usage
 
 This project was built with Devin, an AI coding assistant, for scaffolding,
-implementation, and review. All code was generated in this workspace and should be
-reviewed before submission. The assistant used the installed Next.js 16 bundled
+implementation, and review. The assistant used the installed Next.js 16 bundled
 documentation to avoid deprecated APIs.
 
-## Time spent
+Some UI components were adapted from [21st.dev](https://21st.dev) — notably the
+curtain theme toggle and the animated booking-ticket confirmation. They were
+integrated into the app's design system and modified to fit (tokens, palette,
+and behavior adjusted) rather than copied verbatim.
 
-Not precisely tracked; the implementation was completed in a single interactive
-working session.
 
 ## Deployment status
 
