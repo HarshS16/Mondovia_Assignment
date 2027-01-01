@@ -84,3 +84,27 @@ body {
 button:not(:disabled) {
   cursor: pointer;
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #booking-ticket,
+  #booking-ticket * {
+    visibility: visible;
+  }
+
+  #booking-ticket {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    max-width: 24rem;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  #booking-ticket .animate-in {
+    animation: none !important;
+  }
+}

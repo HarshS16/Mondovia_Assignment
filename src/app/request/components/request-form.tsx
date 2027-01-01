@@ -91,13 +91,22 @@ export function RequestForm() {
             otherwise our team will contact you about both.
           </div>
         ) : null}
-        <button
-          type="button"
-          onClick={startAnotherRequest}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
-        >
-          Submit another request
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+          >
+            Print receipt (PDF)
+          </button>
+          <button
+            type="button"
+            onClick={startAnotherRequest}
+            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
+          >
+            Submit another request
+          </button>
+        </div>
       </div>
     );
   }

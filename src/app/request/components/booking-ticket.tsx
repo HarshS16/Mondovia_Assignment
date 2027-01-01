@@ -154,8 +154,9 @@ export function BookingTicket({
     <>
       {showConfetti ? <ConfettiExplosion /> : null}
       <div
+        id="booking-ticket"
         className={cn(
-          "relative z-10 w-full max-w-sm rounded-2xl bg-card font-sans text-card-foreground shadow-lg",
+          "relative z-10 w-full max-w-sm rounded-2xl bg-card font-sans text-card-foreground shadow-lg print:shadow-none",
           "animate-in fade-in-0 zoom-in-95 duration-500",
           className,
         )}
